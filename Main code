@@ -1,0 +1,32 @@
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
+import asyncio
+
+TOKEN = "8295697082:AAGPwrzqaR5urkRqsDG2E85e-7IopepokYk"
+DELETE_DELAY = 20  # in minute
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Send me a file, and I'll give you a link. Auto-delete enabled.")
+
+async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    message = update.message
+    if message.document:
+        # Forward the document to a specific channel (optional)
+        sent_message = await message.forward(chat_id=message.chat.id)
+
+        # Reply with a link to the message (bot must be admin in a public channel to generate links)
+        await message.reply_text("Your file has been received. It'll be deleted in 20 minute.")
+
+        # Wait and delete both original and bot messages
+        await asyncio.sleep(DELETE_DELAY)
+        try:
+            await context.bot.delete_message(chat_id=message.chat.id, message_id=message.message_id)
+            await context.bot.delete_message(chat_id=message.chat.id, message_id=sent_message.message_id)
+        except:
+            pass
+
+app = ApplicationBuilder().token(TOKEN).build()
+app.add_handler(CommandHandler("start", start))
+app.add_handler(MessageHandler(filters.Document.ALL, handle_document))
+
+app.run_polling()
